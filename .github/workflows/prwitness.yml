@@ -1,97 +1,10 @@
-name: PRWitness public consumer
+name: PRWitness public consumer (disabled for isolated Round 3 scenarios)
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
-
-permissions:
-  contents: read
-  pull-requests: write
-  actions: read
+  workflow_dispatch:
 
 jobs:
-  proof:
+  disabled:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10.15.0
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Verify Node 24 consumer runtime
-        run: |
-          set -euo pipefail
-          node --version
-          node -e "if (process.versions.node.split('.')[0] !== '24') process.exit(1)"
-
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
-
-      - name: Run the published PRWitness Action
-        id: prwitness
-        uses: kurtyang66/prwitness-action@c8b691b2af0299c28436a89f35450cc24e0cff9e
-        with:
-          flow: Open consumer page
-          config: prwitness.config.ts
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          comment: true
-          upload-artifact: true
-          retention-days: 14
-
-      - name: Verify one-flow evidence and outputs
-        env:
-          RUN_ID: ${{ steps.prwitness.outputs.run-id }}
-          REPORT_PATH: ${{ steps.prwitness.outputs.report-path }}
-          RESULT: ${{ steps.prwitness.outputs.result }}
-        run: |
-          set -euo pipefail
-          test "$RESULT" = PASS
-          test -n "$RUN_ID"
-          test -s "$REPORT_PATH"
-          RUN_DIR=".prwitness/runs/$RUN_ID"
-          test -s "$RUN_DIR/manifest.json"
-          test -s "$RUN_DIR/summary.md"
-          test -s "$RUN_DIR/junit.xml"
-          RUN_DIR="$RUN_DIR" node --input-type=module <<'NODE'
-          import { existsSync, readFileSync } from 'node:fs';
-
-          const runDirectory = process.env.RUN_DIR;
-          const manifest = JSON.parse(readFileSync(`${runDirectory}/manifest.json`, 'utf8'));
-          if (manifest.status !== 'passed') throw new Error(`Unexpected manifest status: ${manifest.status}`);
-          if (manifest.flows.length !== 1) throw new Error(`Expected one flow, found ${manifest.flows.length}`);
-          if (manifest.flows[0].name !== 'Open consumer page') throw new Error('Unexpected selected flow');
-          const capture = manifest.flows[0].captures[0];
-          for (const relativePath of [capture.before, capture.after, capture.diff]) {
-            if (!relativePath || !existsSync(`${runDirectory}/${relativePath}`)) {
-              throw new Error(`Missing evidence file: ${relativePath ?? '(empty)'}`);
-            }
-          }
-          console.log('Verified one flow, TypeScript config load, base/head screenshots, and diff output.');
-          NODE
-
-      - name: Publish consumer verification summary
-        if: always()
-        env:
-          ACTION_REF: kurtyang66/prwitness-action@c8b691b2af0299c28436a89f35450cc24e0cff9e
-          RESULT: ${{ steps.prwitness.outputs.result }}
-          RUN_ID: ${{ steps.prwitness.outputs.run-id }}
-        run: |
-          {
-            echo "### Public PRWitness Action consumer validation"
-            echo "- runner: \`ubuntu-latest\`"
-            echo "- action ref: \`$ACTION_REF\`"
-            echo "- node: \`$(node --version)\`"
-            echo "- result: \`$RESULT\`"
-            echo "- run-id: \`$RUN_ID\`"
-            echo "- sharp/libvips: verified by generated image diff"
-            echo "- Playwright/Chromium: completed by the selected proof flow"
-            echo "- artifact and PR comment: verified after the run"
-          } >> "$GITHUB_STEP_SUMMARY"
+      - run: echo "Baseline workflow disabled on this test-only branch; isolated scenario workflows run below."

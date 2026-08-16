@@ -1,0 +1,76 @@
+name: PRWitness Pro Round 3 INCOMPLETE
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+  actions: read
+
+jobs:
+  incomplete:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.15.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Verify Node 24 consumer runtime
+        run: |
+          set -euo pipefail
+          node --version
+          node -e "if (process.versions.node.split('.')[0] !== '24') process.exit(1)"
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run the published PRWitness Action
+        id: prwitness
+        uses: kurtyang66/prwitness-action@v1
+        with:
+          flow: Open consumer page
+          config: prwitness.config.ts
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          comment: true
+          upload-artifact: true
+          retention-days: 14
+
+      - name: Add malformed Pro evidence artifact
+        run: |
+          set -euo pipefail
+          mkdir -p .round3-incomplete
+          printf '%s\n' '{"not":"a PRWitness evidence manifest"}' > .round3-incomplete/not-a-manifest.json
+
+      - name: Upload malformed Pro evidence artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: prwitness-incomplete-fixture
+          path: .round3-incomplete/not-a-manifest.json
+          if-no-files-found: error
+
+      - name: Publish INCOMPLETE scenario summary
+        if: always()
+        env:
+          ACTION_REF: kurtyang66/prwitness-action@v1
+          RESULT: ${{ steps.prwitness.outputs.result }}
+          RUN_ID: ${{ steps.prwitness.outputs.run-id }}
+        run: |
+          {
+            echo "### PRWitness Pro Round 3 INCOMPLETE scenario"
+            echo "- runner: `ubuntu-latest`"
+            echo "- action ref: `$ACTION_REF`"
+            echo "- action result: `$RESULT`"
+            echo "- run-id: `$RUN_ID`"
+            echo "- expected Pro state: `INCOMPLETE` from malformed sidecar artifact"
+          } >> "$GITHUB_STEP_SUMMARY"

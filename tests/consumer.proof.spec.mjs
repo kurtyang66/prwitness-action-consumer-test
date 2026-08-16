@@ -10,3 +10,10 @@ test("Open consumer page", { tag: "@proof" }, async ({ page, proof }) => {
   ).toBeVisible();
   await proof.capture("consumer-page");
 });
+
+test("HOLD forced failure", { tag: "@proof" }, async ({ page, proof }) => {
+  await proof.requirements(["A deliberately failing flow preserves evidence."]);
+  await page.goto("/");
+  await proof.capture("hold-before-failure");
+  await expect(page.getByRole("heading", { name: "This heading is absent" })).toBeVisible();
+});
