@@ -1,0 +1,4 @@
+node_modules/
+.prwitness/
+playwright-report/
+test-results/

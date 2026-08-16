@@ -1,0 +1,19 @@
+{
+  "name": "prwitness-action-consumer-test",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.15.0",
+  "scripts": {
+    "build": "node -e \"console.log('consumer build ok')\"",
+    "start": "python3 -m http.server {port} --bind 127.0.0.1"
+  },
+  "dependencies": {
+    "@prwitness/config": "file:packages/config",
+    "@prwitness/playwright": "file:packages/playwright"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.54.2",
+    "playwright": "1.54.2"
+  }
+}
