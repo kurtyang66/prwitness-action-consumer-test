@@ -6,7 +6,7 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
+  pull-requests: write
   actions: read
 
 jobs:
@@ -37,7 +37,7 @@ jobs:
 
       - name: Run the published PRWitness Action
         id: prwitness
-        uses: kurtyang66/prwitness-action@c8b691b2af0299c28436a89f35450cc24e0cff9e
+        uses: kurtyang66/prwitness-action@v1
         with:
           flow: Open consumer page
           config: prwitness.config.ts
@@ -80,7 +80,7 @@ jobs:
       - name: Publish consumer verification summary
         if: always()
         env:
-          ACTION_REF: kurtyang66/prwitness-action@c8b691b2af0299c28436a89f35450cc24e0cff9e
+          ACTION_REF: kurtyang66/prwitness-action@v1
           RESULT: ${{ steps.prwitness.outputs.result }}
           RUN_ID: ${{ steps.prwitness.outputs.run-id }}
         run: |
