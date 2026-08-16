@@ -1,4 +1,4 @@
-name: PRWitness public consumer
+name: PRWitness Pro MVP Round 3
 
 on:
   pull_request:
@@ -12,6 +12,13 @@ permissions:
 jobs:
   proof:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        flow:
+          - Open consumer page
+          - Open consumer page footer
+          - Open consumer page title
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,9 +44,9 @@ jobs:
 
       - name: Run the published PRWitness Action
         id: prwitness
-        uses: kurtyang66/prwitness-action@c8b691b2af0299c28436a89f35450cc24e0cff9e
+        uses: kurtyang66/prwitness-action@v1
         with:
-          flow: Open consumer page
+          flow: ${{ matrix.flow }}
           config: prwitness.config.ts
           github-token: ${{ secrets.GITHUB_TOKEN }}
           comment: true
@@ -48,6 +55,7 @@ jobs:
 
       - name: Verify one-flow evidence and outputs
         env:
+          EXPECTED_FLOW: ${{ matrix.flow }}
           RUN_ID: ${{ steps.prwitness.outputs.run-id }}
           REPORT_PATH: ${{ steps.prwitness.outputs.report-path }}
           RESULT: ${{ steps.prwitness.outputs.result }}
@@ -64,10 +72,11 @@ jobs:
           import { existsSync, readFileSync } from 'node:fs';
 
           const runDirectory = process.env.RUN_DIR;
+          const expectedFlow = process.env.EXPECTED_FLOW;
           const manifest = JSON.parse(readFileSync(`${runDirectory}/manifest.json`, 'utf8'));
           if (manifest.status !== 'passed') throw new Error(`Unexpected manifest status: ${manifest.status}`);
           if (manifest.flows.length !== 1) throw new Error(`Expected one flow, found ${manifest.flows.length}`);
-          if (manifest.flows[0].name !== 'Open consumer page') throw new Error('Unexpected selected flow');
+          if (manifest.flows[0].name !== expectedFlow) throw new Error(`Unexpected selected flow: ${manifest.flows[0].name}`);
           const capture = manifest.flows[0].captures[0];
           for (const relativePath of [capture.before, capture.after, capture.diff]) {
             if (!relativePath || !existsSync(`${runDirectory}/${relativePath}`)) {
@@ -80,12 +89,14 @@ jobs:
       - name: Publish consumer verification summary
         if: always()
         env:
-          ACTION_REF: kurtyang66/prwitness-action@c8b691b2af0299c28436a89f35450cc24e0cff9e
+          ACTION_REF: kurtyang66/prwitness-action@v1
+          EXPECTED_FLOW: ${{ matrix.flow }}
           RESULT: ${{ steps.prwitness.outputs.result }}
           RUN_ID: ${{ steps.prwitness.outputs.run-id }}
         run: |
           {
-            echo "### Public PRWitness Action consumer validation"
+            echo "### PRWitness Pro MVP Round 3 consumer validation"
+            echo "- flow: \`$EXPECTED_FLOW\`"
             echo "- runner: \`ubuntu-latest\`"
             echo "- action ref: \`$ACTION_REF\`"
             echo "- node: \`$(node --version)\`"
